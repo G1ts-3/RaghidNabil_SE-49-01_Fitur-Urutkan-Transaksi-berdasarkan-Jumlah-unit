@@ -1,9 +1,15 @@
 package algoritma;
- 
+
 import model.Transaksi;
 
 public interface SortStrategy {
     String getName();
 
-    void sort(Transaksi[] data);
+    long getComparisons();
+
+    default void sort(Transaksi[] data) {
+        sort(data, false);
+    }
+
+    void sort(Transaksi[] data, boolean menurun);
 }

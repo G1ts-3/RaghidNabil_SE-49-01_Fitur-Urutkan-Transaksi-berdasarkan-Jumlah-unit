@@ -13,19 +13,22 @@ public class Transaksi {
         this.quantity = quantity;
     }
 
-    public String getOrderId() { 
-        return orderId; 
+    public String getOrderId() {
+        return orderId;
     }
-    public String getCategory() { 
-        return category; 
+
+    public String getCategory() {
+        return category;
     }
-    public double getDiscount() { 
+
+    public double getDiscount() {
         return discount;
     }
-    public int getQuantity() { 
-        return quantity; 
+
+    public int getQuantity() {
+        return quantity;
     }
-    
+
     @Override
     public String toString() {
         return String.format("%-16s %-16s diskon=%.2f qty=%d", orderId, category, discount, quantity);
