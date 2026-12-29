@@ -8,7 +8,6 @@ import java.util.Scanner;
 import model.Transaksi;
 import util.ArrayUtil;
 import util.BenchmarkService;
-import util.CsvExporter;
 import util.DataGenerator;
 import util.DataLoader;
 import util.HasilBenchmark;
@@ -18,7 +17,6 @@ import util.UjiEkstrem;
 
 public class Main {
     private static final String PATH_DATA = "data/Sample - Superstore.csv";
-    private static final String PATH_HASIL = "hasil/hasil.csv";
     private static final int PER_HALAMAN = 10;
     private static final String GARIS = "-".repeat(74);
     private static final Locale ID = Locale.forLanguageTag("id-ID");
@@ -50,7 +48,7 @@ public class Main {
             }
         } catch (IOException | IllegalStateException e) {
             System.err.println("Program berhenti. " + e.getMessage());
-            System.err.println("Periksa file CSV dan izin folder hasil. Jalankan dari folder proyek.");
+            System.err.println("Periksa file CSV. Jalankan dari folder proyek.");
             System.exit(1);
         }
     }
@@ -65,42 +63,44 @@ public class Main {
             System.out.println("\n" + GARIS);
             System.out.printf(ID, "  SUPERSTORE    /    TRANSAKSI PENJUALAN                  %,d baris%n", asli.size());
             System.out.println(GARIS);
-            System.out.println("  1   Lihat urutan asli CSV");
-            System.out.println("  2   Urutkan dengan Shell Sort       (iteratif)");
-            System.out.println("  3   Urutkan dengan Merge Sort       (rekursif)");
-            System.out.println("  4   Bandingkan waktu dan ekspor CSV");
-            System.out.println("  5   Uji kebenaran kedua algoritma");
-            System.out.println("  6   Uji kasus ekstrem");
-            System.out.println("  7   Keluar");
+            System.out.println("  1   Urutkan transaksi (pilih satu algoritma)");
+            System.out.println("  2   Bandingkan Shell Sort dan Merge Sort");
+            System.out.println("  3   Uji kebenaran kedua algoritma");
+            System.out.println("  4   Uji kasus ekstrem");
+            System.out.println("  5   Keluar");
             System.out.println(GARIS);
-            int pilih = bacaAngka(sc, "Menu", 1, 7);
-            try {
-                switch (pilih) {
-                    case 1 -> telusuri(sc, asli.toArray(new Transaksi[0]), null);
-                    case 2, 3 -> urutkan(sc, asli, algoritma[pilih - 2]);
-                    case 4 -> benchmark(asli, algoritma);
-                    case 5 -> uji(asli, algoritma);
-                    case 6 -> UjiEkstrem.jalankan(asli, algoritma);
-                    default -> {
-                        System.out.println("Sampai jumpa!");
-                        return;
-                    }
+            int pilih = bacaAngka(sc, "Menu", 1, 5);
+            switch (pilih) {
+                case 1 -> urutkan(sc, asli, algoritma);
+                case 2 -> benchmark(asli, algoritma);
+                case 3 -> uji(asli, algoritma);
+                case 4 -> UjiEkstrem.jalankan(asli, algoritma);
+                default -> {
+                    System.out.println("Sampai jumpa!");
+                    return;
                 }
-            } catch (IOException e) {
-                System.err.println("Gagal menyimpan hasil. Tutup file CSV jika terbuka. " + e.getMessage());
             }
         }
     }
 
-    private static void urutkan(Scanner sc, List<Transaksi> asli, SortStrategy alg) {
-        System.out.println("\n  " + alg.getName() + "   /   Quantity per baris produk");
-        System.out.println("  1  Urutan CSV     2  Terurut naik     3  Acak     4  Terbalik");
+    private static void urutkan(Scanner sc, List<Transaksi> asli, SortStrategy[] algoritma) {
+        System.out.println("\n  Urutkan transaksi   /   Quantity per baris produk");
+        System.out.println("  1   Shell Sort   (iteratif)");
+        System.out.println("  2   Merge Sort   (rekursif)");
+        int pilihAlg = bacaAngka(sc, "Algoritma", 1, 2);
+        if (pilihAlg == -1) return;
+        SortStrategy alg = algoritma[pilihAlg - 1];
+        System.out.println("  1   Urutan CSV");
+        System.out.println("  2   Terurut naik");
+        System.out.println("  3   Acak");
+        System.out.println("  4   Terbalik");
         int jenis = bacaAngka(sc, "Kondisi awal", 1, 4);
         if (jenis == -1) return;
         int maks = jenis == 1 ? asli.size() : 100000;
         int n = bacaAngka(sc, "Jumlah baris", 1, maks);
         if (n == -1) return;
-        System.out.println("  1  Terbesar dulu     2  Terkecil dulu");
+        System.out.println("  1   Terbesar dulu");
+        System.out.println("  2   Terkecil dulu");
         int arah = bacaAngka(sc, "Urutan hasil", 1, 2);
         if (arah == -1) return;
         boolean menurun = arah == 1;
@@ -134,8 +134,8 @@ public class Main {
         while (halaman > 0) {
             int dari = (halaman - 1) * PER_HALAMAN;
             int batas = Math.min(dari + PER_HALAMAN, awal.length);
-            tabel(hasil == null ? "URUTAN CSV" : "SEBELUM", awal, dari, batas);
-            if (hasil != null) tabel("SESUDAH", hasil, dari, batas);
+            tabel("SEBELUM", awal, dari, batas);
+            tabel("SESUDAH", hasil, dari, batas);
             System.out.println(GARIS);
             System.out.println("  Halaman " + halaman + "/" + jumlah + "   |   Ketik nomor halaman, atau 0 untuk kembali ke menu.");
             halaman = bacaAngka(sc, "Halaman", 0, jumlah);
@@ -151,14 +151,12 @@ public class Main {
         }
     }
 
-    private static void benchmark(List<Transaksi> asli, SortStrategy[] algoritma) throws IOException {
+    private static void benchmark(List<Transaksi> asli, SortStrategy[] algoritma) {
         System.out.printf("%nBENCHMARK | %d pemanasan + %d pengukuran per kombinasi | seed %d%n",
                 BenchmarkService.WARMUP, BenchmarkService.ULANG, DataGenerator.SEED);
         System.out.println("Target menaik. Masukan terurut, acak, dan terbalik.");
         List<HasilBenchmark> hasil = new BenchmarkService().jalankan(asli, algoritma);
         Laporan.tampilkan(hasil);
-        CsvExporter.tulis(PATH_HASIL, hasil);
-        System.out.printf("%n%d hasil disimpan di %s%n", hasil.size(), PATH_HASIL);
     }
 
     private static void uji(List<Transaksi> asli, SortStrategy[] algoritma) {
